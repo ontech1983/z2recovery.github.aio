@@ -336,7 +336,7 @@ footer{border-top:1px solid var(--line);padding:34px 0 110px;background:var(--bg
       <div class="sec-head">
         <p class="eyebrow">Ferramenta gratuita</p>
         <h2 id="calculadora-title">Calculadora de zonas — <span class="hl">corrida e ciclismo</span></h2>
-        <p>Escolha a modalidade e quantas zonas quer usar. Na corrida, informe pace limiar e LTHR; no ciclismo, FTP e LTHR. A tabela é calculada na hora, nos percentuais de Coggan.</p>
+        <p>Escolha a modalidade e quantas zonas quer usar. Na corrida, pace limiar e/ou LTHR; no ciclismo, FTP e/ou LTHR — nenhum campo é obrigatório, preencha só o que você tem. A tabela é calculada na hora, nos percentuais de Coggan.</p>
       </div>
       <div class="calc">
         <div class="calc-toggle" role="group" aria-label="Modalidade">
@@ -627,24 +627,26 @@ document.getElementById('ano').textContent = new Date().getFullYear();
     var t=parsePace(paceInput.value), ftp=parseInt(ftpInput.value,10);
     var peso=parseFloat(String(pesoInput.value).replace(',','.'));
     if(!(peso>=30&&peso<=200))peso=null;
-    var valido=(lthr>=80&&lthr<=230)&&(modo==='corrida'?!!t:(ftp>=50&&ftp<=600));
-    if(!valido){
-      tbody.innerHTML='<tr><td colspan="5">'+(modo==='corrida'?'Informe um pace limiar válido (ex.: 5:00) e um LTHR entre 80 e 230 bpm.':'Informe um FTP entre 50 e 600 W e um LTHR entre 80 e 230 bpm.')+'</td></tr>';
-      resumo.textContent='Aguardando valores válidos.';
+    var temLthr=(lthr>=80&&lthr<=230);
+    var temPrincipal=modo==='corrida'?!!t:(ftp>=50&&ftp<=600);
+    if(!temLthr&&!temPrincipal){
+      tbody.innerHTML='<tr><td colspan="5">Preencha '+(modo==='corrida'?'o pace limiar':'o FTP')+', o LTHR, ou os dois — nenhum campo é obrigatório.</td></tr>';
+      resumo.textContent='Aguardando um valor: pace/FTP, LTHR, ou os dois.';
       return null;
     }
     var linhas=grupos[nz].map(function(g){
       var info=nomeGrupo(g);
-      var principal=modo==='corrida'?paceFaixa(g,t):wattsFaixa(g,ftp,peso);
-      return {info:info,principal:principal,fc:fcFaixa(g,lthr)};
+      var principal=temPrincipal?(modo==='corrida'?paceFaixa(g,t):wattsFaixa(g,ftp,peso)):'—';
+      return {info:info,principal:principal,fc:temLthr?fcFaixa(g,lthr):'—'};
     });
     tbody.innerHTML=linhas.map(function(l){
       return '<tr><th scope="row">'+l.info.z+'</th><td><b>'+l.info.nome+'</b><br>'+l.info.uso+'</td><td><b>'+l.principal+'</b></td><td><b>'+l.fc+'</b></td><td>'+l.info.pre+'</td></tr>';
     }).join('');
-    resumo.textContent=modo==='corrida'
-      ? nz+' zonas de corrida para pace limiar '+fmtPace(t)+'/km e LTHR '+lthr+' bpm (Coggan).'
-      : nz+' zonas de ciclismo para FTP '+ftp+' W'+(peso?' ('+(ftp/peso).toFixed(1).replace('.',',')+' W/kg)':'')+' e LTHR '+lthr+' bpm (Coggan).';
-    return {t:t,ftp:ftp,peso:peso,lthr:lthr,linhas:linhas};
+    var partes=[];
+    if(temPrincipal)partes.push(modo==='corrida'?'pace limiar '+fmtPace(t)+'/km':'FTP '+ftp+' W'+(peso?' ('+(ftp/peso).toFixed(1).replace('.',',')+' W/kg)':''));
+    if(temLthr)partes.push('LTHR '+lthr+' bpm');
+    resumo.textContent=nz+' zonas de '+(modo==='corrida'?'corrida':'ciclismo')+' para '+partes.join(' e ')+' (Coggan).';
+    return {t:temPrincipal?t:null,ftp:temPrincipal?ftp:null,peso:peso,lthr:temLthr?lthr:null,linhas:linhas};
   }
   function setModo(m){
     modo=m;
@@ -671,11 +673,17 @@ document.getElementById('ano').textContent = new Date().getFullYear();
   $('calc-form').addEventListener('submit',function(e){e.preventDefault();calcular();});
   $('calc-copiar').addEventListener('click',function(){
     var r=calcular();if(!r){status.textContent='Confira os valores antes de copiar.';return;}
-    var cab=modo==='corrida'
-      ? ['Zonas de corrida — Z2 Recovery','Pace limiar: '+fmtPace(r.t)+'/km · LTHR: '+r.lthr+' bpm · '+nz+' zonas (Coggan)','']
-      : ['Zonas de ciclismo — Z2 Recovery','FTP: '+r.ftp+' W'+(r.peso?' ('+(r.ftp/r.peso).toFixed(1).replace('.',',')+' W/kg)':'')+' · LTHR: '+r.lthr+' bpm · '+nz+' zonas (Coggan)',''];
+    var cabPartes=[];
+    if(r.t)cabPartes.push('Pace limiar: '+fmtPace(r.t)+'/km');
+    if(r.ftp)cabPartes.push('FTP: '+r.ftp+' W'+(r.peso?' ('+(r.ftp/r.peso).toFixed(1).replace('.',',')+' W/kg)':''));
+    if(r.lthr)cabPartes.push('LTHR: '+r.lthr+' bpm');
+    var cab=['Zonas de '+(modo==='corrida'?'corrida':'ciclismo')+' — Z2 Recovery',cabPartes.join(' · ')+' · '+nz+' zonas (Coggan)',''];
     r.linhas.forEach(function(l){
-      cab.push(l.info.z+' '+l.info.nome+' — '+limpar(l.principal)+' · FC '+limpar(l.fc)+' · PRE '+l.info.pre);
+      var cols=[l.info.z+' '+l.info.nome];
+      if(l.principal!=='—')cols.push(limpar(l.principal));
+      if(l.fc!=='—')cols.push('FC '+limpar(l.fc));
+      cols.push('PRE '+l.info.pre);
+      cab.push(cols.join(' — '));
     });
     var texto=cab.join('\n');
     function ok(){status.textContent='Tabela copiada.';}
