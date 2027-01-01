@@ -187,6 +187,15 @@ footer{border-top:1px solid var(--line);padding:34px 0 110px;background:var(--bg
 .calc-note{color:var(--faint);font-size:14.5px;margin:16px 0 0;max-width:52em}
 .calc-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
 .calc-cta p{margin:0;color:var(--muted);font-weight:600}
+.calc-toggle{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.calc-toggle button,.calc-zones button{cursor:pointer;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:999px;background:var(--bg2);color:var(--muted);padding:10px 18px;min-height:44px}
+.calc-toggle button[aria-pressed="true"],.calc-zones button[aria-pressed="true"]{background:var(--lime);border-color:var(--lime);color:#10200a}
+.calc-toggle button:focus,.calc-zones button:focus{outline:3px solid rgba(185,243,108,.35);outline-offset:2px}
+.calc-zones{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 18px}
+.calc-zones span{font-weight:700;font-size:15px;margin-right:4px}
+.calc-zones button{padding:8px 14px;min-height:40px}
+.calc-form select{width:100%;min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--ink);font:inherit;font-size:17px;font-weight:700;padding:12px 14px}
+[hidden]{display:none!important}
 @media (min-width:760px){.calc-form{grid-template-columns:1fr 1fr}.calc{padding:30px}}
 @media (max-width:640px){.calc{padding:18px}.calc-table{min-width:560px;font-size:14px}.calc-table th,.calc-table td{padding:10px 11px}}
 </style>
@@ -326,24 +335,44 @@ footer{border-top:1px solid var(--line);padding:34px 0 110px;background:var(--bg
     <div class="wrap">
       <div class="sec-head">
         <p class="eyebrow">Ferramenta gratuita</p>
-        <h2 id="calculadora-title">Calculadora de <span class="hl">zonas de corrida</span></h2>
-        <p>Informe seu pace limiar e sua frequência cardíaca de limiar (LTHR). A tabela Z1 a Z7 é calculada na hora, em pace e FC, no modelo de corrida de Joe Friel.</p>
+        <h2 id="calculadora-title">Calculadora de zonas — <span class="hl">corrida e ciclismo</span></h2>
+        <p>Escolha a modalidade e quantas zonas quer usar. Na corrida, informe pace limiar e LTHR; no ciclismo, FTP e LTHR. A tabela é calculada na hora, nos percentuais de Coggan.</p>
       </div>
       <div class="calc">
+        <div class="calc-toggle" role="group" aria-label="Modalidade">
+          <button type="button" id="calc-modo-corrida" aria-pressed="true">Corrida</button>
+          <button type="button" id="calc-modo-ciclismo" aria-pressed="false">Ciclismo</button>
+        </div>
+        <div class="calc-zones" role="group" aria-label="Número de zonas">
+          <span>Quantas zonas?</span>
+          <button type="button" data-zonas="3" aria-pressed="false">3</button>
+          <button type="button" data-zonas="4" aria-pressed="false">4</button>
+          <button type="button" data-zonas="5" aria-pressed="false">5</button>
+          <button type="button" data-zonas="6" aria-pressed="false">6</button>
+          <button type="button" data-zonas="7" aria-pressed="true">7</button>
+        </div>
         <form class="calc-form" id="calc-form">
-          <label for="pace-limiar">Pace limiar (min:seg/km)
-            <input id="pace-limiar" name="pace-limiar" type="text" inputmode="numeric" autocomplete="off" value="4:30" pattern="[0-9]{1,2}:[0-5][0-9]" aria-describedby="pace-ajuda" required>
-            <small id="pace-ajuda">Exemplo: 4:30 por quilômetro.</small>
+          <label for="pace-limiar" id="campo-pace">Pace limiar (min:seg/km)
+            <input id="pace-limiar" name="pace-limiar" type="text" inputmode="numeric" autocomplete="off" value="5:00" pattern="[0-9]{1,2}:[0-5][0-9]" aria-describedby="pace-ajuda">
+            <small id="pace-ajuda">Exemplo: 5:00 por quilômetro.</small>
+          </label>
+          <label for="ftp" id="campo-ftp" hidden>FTP (watts)
+            <input id="ftp" name="ftp" type="number" inputmode="numeric" autocomplete="off" value="320" min="50" max="600" step="1" aria-describedby="ftp-ajuda">
+            <small id="ftp-ajuda">Potência de limiar funcional, em watts.</small>
+          </label>
+          <label for="peso" id="campo-peso" hidden>Peso (kg, opcional)
+            <input id="peso" name="peso" type="number" inputmode="decimal" autocomplete="off" value="" min="30" max="200" step="0.1" aria-describedby="peso-ajuda">
+            <small id="peso-ajuda">Para mostrar também W/kg.</small>
           </label>
           <label for="lthr">LTHR (bpm)
-            <input id="lthr" name="lthr" type="number" inputmode="numeric" autocomplete="off" value="181" min="80" max="230" step="1" aria-describedby="lthr-ajuda" required>
+            <input id="lthr" name="lthr" type="number" inputmode="numeric" autocomplete="off" value="181" min="80" max="230" step="1" aria-describedby="lthr-ajuda">
             <small id="lthr-ajuda">Frequência cardíaca média do limiar, em batimentos por minuto.</small>
           </label>
         </form>
         <div class="calc-table-wrap">
           <table class="calc-table" aria-describedby="calc-resumo">
-            <caption id="calc-resumo">Zonas calculadas a partir do pace limiar e do LTHR informados.</caption>
-            <thead><tr><th scope="col">Zona</th><th scope="col">Uso</th><th scope="col">Pace</th><th scope="col">FC</th><th scope="col">PRE</th></tr></thead>
+            <caption id="calc-resumo">Zonas calculadas a partir dos valores informados.</caption>
+            <thead><tr><th scope="col">Zona</th><th scope="col">Uso</th><th scope="col" id="calc-col-principal">Pace</th><th scope="col">FC</th><th scope="col">PRE</th></tr></thead>
             <tbody id="calc-zonas"></tbody>
           </table>
         </div>
@@ -351,10 +380,10 @@ footer{border-top:1px solid var(--line);padding:34px 0 110px;background:var(--bg
           <button class="btn small" style="margin-left:0" type="button" id="calc-copiar">Copiar tabela</button>
           <span class="calc-status" id="calc-status" role="status" aria-live="polite"></span>
         </div>
-        <p class="calc-note">Percentuais do modelo Friel: pace como percentual do tempo do pace limiar e FC como percentual do LTHR. Z5, Z6 e Z7 correspondem a 5a, 5b e 5c. A calculadora organiza a intensidade; ela não substitui um teste de limiar nem a leitura do seu contexto de treino.</p>
+        <p class="calc-note"><b>Nota — percentuais de Coggan:</b> potência (ciclismo) e velocidade limiar (corrida, convertida para pace invertendo a velocidade) usam Z1 até 55%, Z2 56–75%, Z3 76–90%, Z4 91–105%, Z5 106–120%, Z6 121–150% e Z7 acima de 150%. A FC usa percentual do LTHR: Z1 até 68%, Z2 69–83%, Z3 84–94%, Z4 95–105% e Z5 a partir de 106%; nos esforços curtos de Z6 e Z7 a FC não é alvo, porque ela não acompanha a intensidade a tempo. Com menos de 7 zonas, níveis vizinhos são agrupados mantendo as mesmas fronteiras. A calculadora organiza a intensidade; ela não substitui um teste de limiar nem a leitura do seu contexto de treino.</p>
         <div class="calc-cta">
           <p>Quer suas zonas conferidas em teste?</p>
-          <a class="btn ghost small" style="margin-left:0" href="https://wa.me/5535997026950?text=Ol%C3%A1%21%20Usei%20a%20calculadora%20de%20zonas%20de%20corrida%20da%20Z2%20Recovery%20e%20quero%20conferir%20minhas%20zonas%20em%20teste." target="_blank" rel="noopener noreferrer">Falar no WhatsApp ↗</a>
+          <a class="btn ghost small" style="margin-left:0" href="https://wa.me/5535997026950?text=Ol%C3%A1%21%20Usei%20a%20calculadora%20de%20zonas%20da%20Z2%20Recovery%20e%20quero%20conferir%20minhas%20zonas%20em%20teste." target="_blank" rel="noopener noreferrer">Falar no WhatsApp ↗</a>
         </div>
       </div>
     </div>
@@ -526,58 +555,129 @@ document.getElementById('ano').textContent = new Date().getFullYear();
 
 <script>
 (function(){
-  var zonas=[
-    {z:'Z1',nome:'Recuperação',uso:'Regenerativo e soltura',pace:[129,null],fc:[null,84],pre:'1–2'},
-    {z:'Z2',nome:'Aeróbio',uso:'Base aeróbia e rodagem leve',pace:[114,129],fc:[85,89],pre:'2–3'},
-    {z:'Z3',nome:'Tempo',uso:'Ritmo moderado sustentado',pace:[106,113],fc:[90,94],pre:'3–4'},
-    {z:'Z4',nome:'Limiar',uso:'Abaixo do limiar, esforço controlado',pace:[101,105],fc:[95,99],pre:'4–5'},
-    {z:'Z5',nome:'Superlimiar (5a)',uso:'No limiar e um pouco acima',pace:[97,100],fc:[100,102],pre:'5'},
-    {z:'Z6',nome:'Capacidade aeróbia (5b)',uso:'Intervalos fortes',pace:[90,96],fc:[103,106],pre:'6–7'},
-    {z:'Z7',nome:'Capacidade anaeróbia (5c)',uso:'Tiros curtos e máximos',pace:[null,90],fc:[107,null],pre:'8–10'}
+  // Percentuais de Coggan. Fronteiras entre zonas (borda superior exclusiva):
+  var bordas=[56,76,91,106,121,151]; // % FTP / velocidade limiar
+  var rotulos=['até 55%','56–75%','76–90%','91–105%','106–120%','121–150%','>150%'];
+  var bordasFc=[69,84,95,106]; // % LTHR entre Z1..Z5
+  var rotulosFc=['até 68%','69–83%','84–94%','95–105%','≥106%',null,null];
+  var base=[
+    {z:'Z1',nome:'Recuperação',uso:'Regenerativo e soltura',pre:'1–2'},
+    {z:'Z2',nome:'Endurance',uso:'Base aeróbia e rodagem leve',pre:'2–3'},
+    {z:'Z3',nome:'Tempo',uso:'Ritmo moderado sustentado',pre:'3–4'},
+    {z:'Z4',nome:'Limiar',uso:'Limiar, esforço controlado',pre:'4–5'},
+    {z:'Z5',nome:'VO2máx',uso:'Intervalos fortes',pre:'5–6'},
+    {z:'Z6',nome:'Capacidade anaeróbia',uso:'Esforços curtos e muito fortes',pre:'7–8'},
+    {z:'Z7',nome:'Neuromuscular',uso:'Tiros máximos e sprints',pre:'9–10'}
   ];
-  var paceInput=document.getElementById('pace-limiar');
-  var lthrInput=document.getElementById('lthr');
-  var tbody=document.getElementById('calc-zonas');
-  var status=document.getElementById('calc-status');
-  var resumo=document.getElementById('calc-resumo');
-  if(!paceInput||!lthrInput||!tbody)return;
+  var grupos={3:[[0,1],[2,3],[4,6]],4:[[0,1],[2,2],[3,3],[4,6]],5:[[0,0],[1,1],[2,2],[3,3],[4,6]],6:[[0,0],[1,1],[2,2],[3,3],[4,4],[5,6]],7:[[0,0],[1,1],[2,2],[3,3],[4,4],[5,5],[6,6]]};
+  var modo='corrida', nz=7;
+  var $=function(id){return document.getElementById(id);};
+  var paceInput=$('pace-limiar'), ftpInput=$('ftp'), pesoInput=$('peso'), lthrInput=$('lthr');
+  var tbody=$('calc-zonas'), status=$('calc-status'), resumo=$('calc-resumo');
+  if(!tbody)return;
   function fmtPace(seg){seg=Math.round(seg);return Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0');}
   function kmh(seg){return (3600/seg).toFixed(1).replace('.',',');}
   function parsePace(v){var m=String(v).trim().match(/^(\d{1,2}):([0-5]\d)$/);if(!m)return null;var t=(+m[1])*60+(+m[2]);return t>=120&&t<=900?t:null;}
-  function paceFaixa(z,t){
-    if(z.pace[1]===null){var s=t*z.pace[0]/100;return 'mais lento que '+fmtPace(s)+'/km<br><small>abaixo de '+kmh(s)+' km/h · &gt;'+z.pace[0]+'%</small>';}
-    if(z.pace[0]===null){var s2=t*z.pace[1]/100;return 'mais rápido que '+fmtPace(s2)+'/km<br><small>acima de '+kmh(s2)+' km/h · &lt;'+z.pace[1]+'%</small>';}
-    var rapido=t*z.pace[0]/100, lento=t*z.pace[1]/100;
-    return fmtPace(rapido)+'–'+fmtPace(lento)+'/km<br><small>'+kmh(lento)+'–'+kmh(rapido)+' km/h · '+z.pace[0]+'–'+z.pace[1]+'%</small>';
+  function pctGrupo(g){
+    var lo=g[0]===0?null:bordas[g[0]-1], hi=g[1]===6?null:bordas[g[1]];
+    if(lo===null)return rotulos[g[1]]==='até 55%'?'até 55%':'até '+(hi-1)+'%';
+    if(hi===null)return '>'+(lo-1)+'%';
+    return lo+'–'+(hi-1)+'%';
   }
-  function fcFaixa(z,lthr){
-    if(z.fc[0]===null)return 'até '+Math.floor(lthr*(z.fc[1]+0.9)/100)+' bpm<br><small>&lt;85% do LTHR</small>';
-    if(z.fc[1]===null)return Math.ceil(lthr*z.fc[0]/100)+' bpm ou mais<br><small>&gt;106% do LTHR</small>';
-    return Math.ceil(lthr*z.fc[0]/100)+'–'+Math.floor(lthr*(z.fc[1]+0.9)/100)+' bpm<br><small>'+z.fc[0]+'–'+z.fc[1]+'% do LTHR</small>';
+  function paceFaixa(g,t){
+    var lo=g[0]===0?null:bordas[g[0]-1], hi=g[1]===6?null:bordas[g[1]];
+    if(lo===null){var s=Math.floor(t/(hi/100));return 'mais lento que '+fmtPace(s)+'/km<br><small>abaixo de '+kmh(s)+' km/h · '+pctGrupo(g)+' da velocidade limiar</small>';}
+    if(hi===null){var s2=Math.ceil(t/(lo/100));return 'mais rápido que '+fmtPace(s2)+'/km<br><small>acima de '+kmh(s2)+' km/h · '+pctGrupo(g)+' da velocidade limiar</small>';}
+    var rapido=Math.ceil(t/(hi/100)), lento=Math.floor(t/(lo/100));
+    return fmtPace(rapido)+'–'+fmtPace(lento)+'/km<br><small>'+kmh(lento)+'–'+kmh(rapido)+' km/h · '+pctGrupo(g)+' da velocidade limiar</small>';
   }
-  function textoPace(z,t){return paceFaixa(z,t).replace(/<br><small>/g,' (').replace(/<\/small>/g,')').replace(/&gt;/g,'>').replace(/&lt;/g,'<');}
-  function textoFc(z,l){return fcFaixa(z,l).replace(/<br><small>/g,' (').replace(/<\/small>/g,')').replace(/&gt;/g,'>').replace(/&lt;/g,'<');}
+  function wattsFaixa(g,ftp,peso){
+    var lo=g[0]===0?null:bordas[g[0]-1], hi=g[1]===6?null:bordas[g[1]];
+    var txt, wkg='';
+    if(lo===null){var mx=Math.ceil(ftp*hi/100)-1;txt='até '+mx+' W';if(peso)wkg=' · até '+(mx/peso).toFixed(1).replace('.',',')+' W/kg';}
+    else if(hi===null){var mn=Math.ceil(ftp*lo/100);txt=mn+' W ou mais';if(peso)wkg=' · '+(mn/peso).toFixed(1).replace('.',',')+' W/kg ou mais';}
+    else{var a=Math.ceil(ftp*lo/100),b=Math.ceil(ftp*hi/100)-1;txt=a+'–'+b+' W';if(peso)wkg=' · '+(a/peso).toFixed(1).replace('.',',')+'–'+(b/peso).toFixed(1).replace('.',',')+' W/kg';}
+    return txt+'<br><small>'+pctGrupo(g)+' do FTP'+wkg+'</small>';
+  }
+  function fcFaixa(g,lthr){
+    if(g[0]>=5)return 'sem alvo de FC<br><small>esforço curto: FC não acompanha</small>';
+    var lo=g[0]===0?null:bordasFc[g[0]-1];
+    var hi=g[1]>=4?null:bordasFc[g[1]];
+    var rot;
+    if(lo===null)rot='até '+(hi-1)+'% do LTHR';
+    else if(hi===null)rot='≥'+lo+'% do LTHR';
+    else rot=lo+'–'+(hi-1)+'% do LTHR';
+    var extra=g[1]>=5?'<br><small>nos esforços curtos, sem alvo de FC</small>':'';
+    if(lo===null)return 'até '+(Math.ceil(lthr*hi/100)-1)+' bpm<br><small>'+rot+'</small>'+extra;
+    if(hi===null)return Math.ceil(lthr*lo/100)+' bpm ou mais<br><small>'+rot+'</small>'+extra;
+    return Math.ceil(lthr*lo/100)+'–'+(Math.ceil(lthr*hi/100)-1)+' bpm<br><small>'+rot+'</small>'+extra;
+  }
+  function nomeGrupo(g){
+    if(g[0]===g[1])return base[g[0]];
+    var nomes={ '0-1':['Z1–Z2','Leve','Recuperação e base aeróbia','1–3'],
+      '2-3':['Z3–Z4','Moderado','Tempo e limiar','3–5'],
+      '4-6':['Z5–Z7','Forte','VO2máx, anaeróbio e neuromuscular','5–10'],
+      '5-6':['Z6–Z7','Muito forte','Anaeróbio e neuromuscular','7–10']};
+    var n=nomes[g[0]+'-'+g[1]];
+    return {z:n[0],nome:n[1],uso:n[2],pre:n[3]};
+  }
+  function limpar(html){return html.replace(/<br><small>/g,' (').replace(/<\/small>/g,')').replace(/<br>/g,' ');}
   function calcular(){
-    var t=parsePace(paceInput.value), lthr=parseInt(lthrInput.value,10);
-    if(!t||!(lthr>=80&&lthr<=230)){
-      tbody.innerHTML='<tr><td colspan="5">Informe um pace limiar válido (ex.: 4:30) e um LTHR entre 80 e 230 bpm.</td></tr>';
-      resumo.textContent='Aguardando pace limiar e LTHR válidos.';
+    var lthr=parseInt(lthrInput.value,10);
+    var t=parsePace(paceInput.value), ftp=parseInt(ftpInput.value,10);
+    var peso=parseFloat(String(pesoInput.value).replace(',','.'));
+    if(!(peso>=30&&peso<=200))peso=null;
+    var valido=(lthr>=80&&lthr<=230)&&(modo==='corrida'?!!t:(ftp>=50&&ftp<=600));
+    if(!valido){
+      tbody.innerHTML='<tr><td colspan="5">'+(modo==='corrida'?'Informe um pace limiar válido (ex.: 5:00) e um LTHR entre 80 e 230 bpm.':'Informe um FTP entre 50 e 600 W e um LTHR entre 80 e 230 bpm.')+'</td></tr>';
+      resumo.textContent='Aguardando valores válidos.';
       return null;
     }
-    tbody.innerHTML=zonas.map(function(z){
-      return '<tr><th scope="row">'+z.z+'</th><td><b>'+z.nome+'</b><br>'+z.uso+'</td><td><b>'+paceFaixa(z,t)+'</b></td><td><b>'+fcFaixa(z,lthr)+'</b></td><td>'+z.pre+'</td></tr>';
+    var linhas=grupos[nz].map(function(g){
+      var info=nomeGrupo(g);
+      var principal=modo==='corrida'?paceFaixa(g,t):wattsFaixa(g,ftp,peso);
+      return {info:info,principal:principal,fc:fcFaixa(g,lthr)};
+    });
+    tbody.innerHTML=linhas.map(function(l){
+      return '<tr><th scope="row">'+l.info.z+'</th><td><b>'+l.info.nome+'</b><br>'+l.info.uso+'</td><td><b>'+l.principal+'</b></td><td><b>'+l.fc+'</b></td><td>'+l.info.pre+'</td></tr>';
     }).join('');
-    resumo.textContent='Zonas para pace limiar '+fmtPace(t)+'/km e LTHR '+lthr+' bpm.';
-    return {t:t,lthr:lthr};
+    resumo.textContent=modo==='corrida'
+      ? nz+' zonas de corrida para pace limiar '+fmtPace(t)+'/km e LTHR '+lthr+' bpm (Coggan).'
+      : nz+' zonas de ciclismo para FTP '+ftp+' W'+(peso?' ('+(ftp/peso).toFixed(1).replace('.',',')+' W/kg)':'')+' e LTHR '+lthr+' bpm (Coggan).';
+    return {t:t,ftp:ftp,peso:peso,lthr:lthr,linhas:linhas};
   }
-  paceInput.addEventListener('input',function(){status.textContent='';calcular();});
-  lthrInput.addEventListener('input',function(){status.textContent='';calcular();});
-  document.getElementById('calc-form').addEventListener('submit',function(e){e.preventDefault();calcular();});
-  document.getElementById('calc-copiar').addEventListener('click',function(){
-    var r=calcular(); if(!r){status.textContent='Confira os valores antes de copiar.';return;}
-    var linhas=['Zonas de corrida — Z2 Recovery','Pace limiar: '+fmtPace(r.t)+'/km · LTHR: '+r.lthr+' bpm',''];
-    zonas.forEach(function(z){linhas.push(z.z+' '+z.nome+' — pace '+textoPace(z,r.t)+' · FC '+textoFc(z,r.lthr)+' · PRE '+z.pre);});
-    var texto=linhas.join('\n');
+  function setModo(m){
+    modo=m;
+    $('calc-modo-corrida').setAttribute('aria-pressed',m==='corrida'?'true':'false');
+    $('calc-modo-ciclismo').setAttribute('aria-pressed',m==='ciclismo'?'true':'false');
+    $('campo-pace').hidden=m!=='corrida';
+    $('campo-ftp').hidden=m!=='ciclismo';
+    $('campo-peso').hidden=m!=='ciclismo';
+    $('calc-col-principal').textContent=m==='corrida'?'Pace':'Potência';
+    status.textContent='';calcular();
+  }
+  $('calc-modo-corrida').addEventListener('click',function(){setModo('corrida');});
+  $('calc-modo-ciclismo').addEventListener('click',function(){setModo('ciclismo');});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-zonas]'),function(btn){
+    btn.addEventListener('click',function(){
+      nz=parseInt(btn.getAttribute('data-zonas'),10);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-zonas]'),function(b){b.setAttribute('aria-pressed',b===btn?'true':'false');});
+      status.textContent='';calcular();
+    });
+  });
+  [paceInput,ftpInput,pesoInput,lthrInput].forEach(function(inp){
+    inp.addEventListener('input',function(){status.textContent='';calcular();});
+  });
+  $('calc-form').addEventListener('submit',function(e){e.preventDefault();calcular();});
+  $('calc-copiar').addEventListener('click',function(){
+    var r=calcular();if(!r){status.textContent='Confira os valores antes de copiar.';return;}
+    var cab=modo==='corrida'
+      ? ['Zonas de corrida — Z2 Recovery','Pace limiar: '+fmtPace(r.t)+'/km · LTHR: '+r.lthr+' bpm · '+nz+' zonas (Coggan)','']
+      : ['Zonas de ciclismo — Z2 Recovery','FTP: '+r.ftp+' W'+(r.peso?' ('+(r.ftp/r.peso).toFixed(1).replace('.',',')+' W/kg)':'')+' · LTHR: '+r.lthr+' bpm · '+nz+' zonas (Coggan)',''];
+    r.linhas.forEach(function(l){
+      cab.push(l.info.z+' '+l.info.nome+' — '+limpar(l.principal)+' · FC '+limpar(l.fc)+' · PRE '+l.info.pre);
+    });
+    var texto=cab.join('\n');
     function ok(){status.textContent='Tabela copiada.';}
     function falhou(){status.textContent='Não foi possível copiar automaticamente.';}
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(texto).then(ok,falhou);}
